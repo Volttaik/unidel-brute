@@ -10,7 +10,7 @@
 
 2. Login to fly.io:
    ```bash
-   fly auth login
+   flyctl auth login
    ```
 
 ### Deploy
@@ -19,11 +19,11 @@
 # Navigate to project directory
 cd /workspace/unidel-brute
 
-# Deploy to fly.io
-fly deploy
+# Deploy to fly.io (uses Dockerfile)
+flyctl deploy
 
 # Or deploy with specific app name
-fly deploy --app unidel-brute
+flyctl deploy --app unidel-brute
 ```
 
 ### Access Your App
