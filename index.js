@@ -75,6 +75,13 @@ app.get('/api/engine/status', (req, res) => {
     });
 });
 
+app.get('/api/download/users', (req, res) => {
+    const users = engine.getUsers();
+    res.setHeader('Content-Type', 'application/json');
+    res.setHeader('Content-Disposition', 'attachment; filename="users.json"');
+    res.json(users);
+});
+
 // Serve frontend for all other routes
 app.use((req, res, next) => {
     if (req.path.startsWith('/api/')) {
