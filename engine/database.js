@@ -1,79 +1,82 @@
-const { DatabaseSync } = require('node:sqlite');
-const path = require('path');
 const fs = require('fs');
+const path = require('path');
 
 class CredentialDatabase {
     constructor() {
-        const dbPath = path.join(__dirname, '..', 'data', 'failed_credentials.db');
-        const dbDir = path.dirname(dbPath);
+        const dataDir = path.join(__dirname, '..', 'data');
+        this.dbFile = path.join(dataDir, 'failed_credentials.json');
 
-        // Ensure data directory exists
-        if (!fs.existsSync(dbDir)) {
-            fs.mkdirSync(dbDir, { recursive: true });
+        if (!fs.existsSync(dataDir)) {
+            fs.mkdirSync(dataDir, { recursive: true });
         }
 
-        this.db = new DatabaseSync(dbPath);
-        this.init();
+        this.failures = this.load();
+        this.failedUsernames = new Set(this.failures.map(f => f.username));
     }
 
-    init() {
-        this.db.exec(`
-            CREATE TABLE IF NOT EXISTS failed_credentials (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                username TEXT UNIQUE NOT NULL,
-                password TEXT NOT NULL,
-                attempted_at TEXT NOT NULL,
-                error_message TEXT
-            )
-        `);
+    load() {
+        try {
+            if (fs.existsSync(this.dbFile)) {
+                const raw = fs.readFileSync(this.dbFile, 'utf8');
+                const data = JSON.parse(raw);
+                return Array.isArray(data) ? data : [];
+            }
+        } catch (e) {
+            console.error('Error loading failed credentials:', e.message);
+        }
+        return [];
+    }
 
-        this.db.exec(`
-            CREATE INDEX IF NOT EXISTS idx_username ON failed_credentials(username)
-        `);
+    save() {
+        try {
+            fs.writeFileSync(this.dbFile, JSON.stringify(this.failures, null, 2));
+        } catch (e) {
+            console.error('Error saving failed credentials:', e.message);
+        }
     }
 
     isFailed(username) {
-        const stmt = this.db.prepare('SELECT 1 FROM failed_credentials WHERE username = ?');
-        return stmt.get(username) !== undefined;
+        return this.failedUsernames.has(username);
     }
 
     addFailed(username, password, error = null) {
-        try {
-            const stmt = this.db.prepare(
-                'INSERT INTO failed_credentials (username, password, attempted_at, error_message) VALUES (?, ?, ?, ?)'
-            );
-            stmt.run(username, password, new Date().toISOString(), error);
-        } catch (e) {
-            // Username already exists
-        }
+        if (this.failedUsernames.has(username)) return;
+
+        this.failures.push({
+            username,
+            password,
+            attempted_at: new Date().toISOString(),
+            error_message: error
+        });
+        this.failedUsernames.add(username);
+        this.save();
     }
 
     getStats() {
-        const total = this.db.prepare('SELECT COUNT(*) as count FROM failed_credentials').get();
-        const today = this.db.prepare(
-            "SELECT COUNT(*) as count FROM failed_credentials WHERE DATE(attempted_at) = DATE('now')"
-        ).get();
+        const today = new Date().toISOString().slice(0, 10);
+        const failedToday = this.failures.filter(
+            f => typeof f.attempted_at === 'string' && f.attempted_at.slice(0, 10) === today
+        ).length;
 
         return {
-            total_failed: total.count,
-            failed_today: today.count
+            total_failed: this.failures.length,
+            failed_today: failedToday
         };
     }
 
     getRecentFailures(limit = 50) {
-        const stmt = this.db.prepare(
-            'SELECT username, attempted_at, error_message FROM failed_credentials ORDER BY attempted_at DESC LIMIT ?'
-        );
-        const rows = stmt.all(limit);
-        return rows.map(row => ({
-            username: row.username,
-            attempted_at: row.attempted_at,
-            error: row.error_message
-        }));
+        return [...this.failures]
+            .sort((a, b) => String(b.attempted_at).localeCompare(String(a.attempted_at)))
+            .slice(0, limit)
+            .map(f => ({
+                username: f.username,
+                attempted_at: f.attempted_at,
+                error: f.error_message
+            }));
     }
 
     close() {
-        this.db.close();
+        this.save();
     }
 }
 

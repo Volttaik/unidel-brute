@@ -8,7 +8,7 @@ A powerful, real-time credential testing engine with a beautiful web dashboard. 
 - **Smart Password Generation**: 6 random digit passwords
 - **Real-time Login Testing**: Attempts login to platform with generated credentials
 - **Success Tracking**: Saves successful logins with user info (email, name, phone)
-- **Failure Tracking**: Stores failed credentials in SQLite database to avoid re-testing
+- **Failure Tracking**: Stores failed credentials in a JSON file to avoid re-testing
 - **Beautiful Dashboard**: Modern Vue.js + Tailwind CSS frontend with real-time updates
 - **Cloud Ready**: Pre-configured for fly.io deployment
 
@@ -111,12 +111,12 @@ this.LOGIN_URL = 'https://unidel.waeup.org/login';
 unidel-brute/
 ├── engine/
 │   ├── credentialEngine.js    # Main credential generation engine
-│   └── database.js            # SQLite database handler
+│   └── database.js            # JSON file database handler
 ├── public/
 │   └── index.html            # Vue.js frontend dashboard
 ├── data/
 │   ├── users.json            # Successful logins
-│   └── failed_credentials.db # SQLite database
+│   └── failed_credentials.json # Failed credentials data
 ├── logs/
 │   └── attempts_*.log        # Daily log files
 ├── fly.toml                  # fly.io configuration
@@ -158,9 +158,9 @@ npm test
 ]
 ```
 
-### Failed Credentials (SQLite)
-- Table: `failed_credentials`
-- Columns: `id`, `username` (unique), `password`, `attempted_at`, `error_message`
+### Failed Credentials (JSON)
+- File: `data/failed_credentials.json`
+- Fields: `username`, `password`, `attempted_at`, `error_message`
 
 ## 🎨 Dashboard Features
 

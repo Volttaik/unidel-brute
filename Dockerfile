@@ -1,4 +1,4 @@
-# Use Node.js 22 LTS (built-in node:sqlite, no native compilation needed)
+# Use Node.js 22 LTS (no native modules needed)
 FROM node:22-alpine
 
 # Set working directory

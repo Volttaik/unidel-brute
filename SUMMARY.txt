@@ -8,9 +8,9 @@
    - Generates passwords: 6 random digits (e.g., 345752)
    - Attempts login to: https://unidel.waeup.org/login
    - Saves successful logins with user info to users.json
-   - Stores failed credentials in SQLite database
+   - Stores failed credentials in a JSON file
 
-2. SQLITE DATABASE (engine/database.js)
+2. JSON DATABASE (engine/database.js)
    - Tracks failed credentials to avoid re-testing
    - Stores username, password, timestamp, error message
    - Provides statistics and recent failures
@@ -63,12 +63,12 @@ API Endpoints:
 unidel-brute/
 ├── engine/
 │   ├── credentialEngine.js    # Main engine
-│   └── database.js            # SQLite handler
+│   └── database.js            # JSON file handler
 ├── public/
 │   └── index.html            # Vue.js dashboard
 ├── data/                     # Auto-created
 │   ├── users.json
-│   └── failed_credentials.db
+│   └── failed_credentials.json
 ├── logs/                     # Auto-created
 ├── fly.toml                  # fly.io config
 ├── package.json              # Dependencies
@@ -83,7 +83,6 @@ unidel-brute/
 - Express 5.x
 - Vue.js 3 (CDN)
 - Tailwind CSS 2.x
-- better-sqlite3
 - Axios
 
 🎯 CREDENTIAL FORMAT:
@@ -97,7 +96,7 @@ Login URL: https://unidel.waeup.org/login?login=D1023983&password=345752
 ✓ Real-time credential generation
 ✓ Automatic login testing
 ✓ Success/failure tracking
-✓ SQLite database for failed attempts
+✓ JSON file database for failed attempts
 ✓ Beautiful web dashboard
 ✓ Auto-refresh every 5 seconds
 ✓ Live logs with timestamps
