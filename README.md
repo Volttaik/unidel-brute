@@ -1,0 +1,181 @@
+# Unidel Brute Force Engine
+
+A powerful, real-time credential testing engine with a beautiful web dashboard. Built with Node.js and designed for easy deployment on fly.io.
+
+## 🚀 Features
+
+- **Automatic Credential Generation**: Generates credentials in format `D102XXXX` (4 random digits)
+- **Smart Password Generation**: 6 random digit passwords
+- **Real-time Login Testing**: Attempts login to platform with generated credentials
+- **Success Tracking**: Saves successful logins with user info (email, name, phone)
+- **Failure Tracking**: Stores failed credentials in SQLite database to avoid re-testing
+- **Beautiful Dashboard**: Modern Vue.js + Tailwind CSS frontend with real-time updates
+- **Cloud Ready**: Pre-configured for fly.io deployment
+
+## 📋 Prerequisites
+
+- Node.js 16+ 
+- npm or yarn
+- fly.io account (for deployment)
+
+## 🛠️ Local Development
+
+### 1. Install Dependencies
+
+```bash
+npm install
+```
+
+### 2. Start the Server
+
+```bash
+npm start
+```
+
+The server will start on port 8080.
+
+### 3. Access the Dashboard
+
+Open your browser to: **http://localhost:8080**
+
+## 🎮 Usage
+
+1. Click **"Start Engine"** to begin credential generation
+2. Watch real-time logs and statistics update
+3. View successful logins and failed attempts
+4. Click **"Stop Engine"** to pause
+
+## 📊 API Endpoints
+
+| Endpoint | Method | Description |
+|----------|--------|-------------|
+| `/` | GET | Web dashboard |
+| `/api/health` | GET | Health check |
+| `/api/stats` | GET | Current statistics |
+| `/api/users` | GET | All successful users |
+| `/api/users/latest/:count` | GET | Latest N successful users |
+| `/api/failed/recent` | GET | Recent failed attempts |
+| `/api/logs` | GET | Log entries |
+| `/api/engine/start` | POST | Start credential engine |
+| `/api/engine/stop` | POST | Stop credential engine |
+| `/api/engine/status` | GET | Engine status |
+
+## 🌐 Deploy to fly.io
+
+### 1. Install fly.io CLI
+
+```bash
+curl -L https://fly.io/install.sh | sh
+```
+
+### 2. Login to fly.io
+
+```bash
+fly auth login
+```
+
+### 3. Deploy
+
+```bash
+cd /workspace/unidel-brute
+fly deploy
+```
+
+### 4. Access Your App
+
+After deployment, fly.io will provide you with a URL like:
+```
+https://unidel-brute.fly.dev
+```
+
+## ⚙️ Configuration
+
+### Environment Variables
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `PORT` | `8080` | Server port |
+| `NODE_ENV` | `production` | Node environment |
+
+### Login URL
+
+Edit `engine/credentialEngine.js` to change the login URL:
+
+```javascript
+this.LOGIN_URL = 'https://unidel.waeup.org/login';
+```
+
+## 📁 Project Structure
+
+```
+unidel-brute/
+├── engine/
+│   ├── credentialEngine.js    # Main credential generation engine
+│   └── database.js            # SQLite database handler
+├── public/
+│   └── index.html            # Vue.js frontend dashboard
+├── data/
+│   ├── users.json            # Successful logins
+│   └── failed_credentials.db # SQLite database
+├── logs/
+│   └── attempts_*.log        # Daily log files
+├── fly.toml                  # fly.io configuration
+├── package.json              # Node.js dependencies
+└── index.js                  # Express server
+```
+
+## 🔧 Scripts
+
+```bash
+# Start server
+npm start
+
+# Start in development mode (if configured)
+npm run dev
+
+# Run tests (if configured)
+npm test
+```
+
+## 📝 Credential Format
+
+- **Username**: `D102` + 4 random digits (e.g., `D1023983`)
+- **Password**: 6 random digits (e.g., `345752`)
+- **Login URL Format**: `https://unidel.waeup.org/login?login=D1023983&password=345752`
+
+## 💾 Data Storage
+
+### Successful Logins (users.json)
+```json
+[
+  {
+    "username": "D1023983",
+    "email": "user@example.com",
+    "full_name": "John Doe",
+    "phone_number": "+1234567890",
+    "logged_in_at": "2026-12-26T22:58:00"
+  }
+]
+```
+
+### Failed Credentials (SQLite)
+- Table: `failed_credentials`
+- Columns: `id`, `username` (unique), `password`, `attempted_at`, `error_message`
+
+## 🎨 Dashboard Features
+
+- **Real-time Statistics**: Total generated, successful, failed, success rate
+- **Live Logs**: View all login attempts with timestamps
+- **User Table**: See all successful logins with extracted user info
+- **Failure Table**: Track failed attempts
+- **Engine Controls**: Start/stop the credential engine
+- **Auto-refresh**: Updates every 5 seconds
+- **Responsive Design**: Works on desktop and mobile
+
+## 📄 License
+
+MIT License - feel free to use and modify as needed.
+
+## 🤝 Contributing
+
+Contributions are welcome! Please feel free to submit a Pull Request.
