@@ -1,8 +1,5 @@
-# Use Node.js 20 LTS
-FROM node:20-alpine
-
-# Install build tools for better-sqlite3
-RUN apk add --no-cache python3 make g++
+# Use Node.js 22 LTS (built-in node:sqlite, no native compilation needed)
+FROM node:22-alpine
 
 # Set working directory
 WORKDIR /app

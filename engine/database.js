@@ -1,18 +1,18 @@
-const Database = require('better-sqlite3');
+const { DatabaseSync } = require('node:sqlite');
 const path = require('path');
+const fs = require('fs');
 
 class CredentialDatabase {
     constructor() {
         const dbPath = path.join(__dirname, '..', 'data', 'failed_credentials.db');
         const dbDir = path.dirname(dbPath);
-        
+
         // Ensure data directory exists
-        const fs = require('fs');
         if (!fs.existsSync(dbDir)) {
             fs.mkdirSync(dbDir, { recursive: true });
         }
-        
-        this.db = new Database(dbPath);
+
+        this.db = new DatabaseSync(dbPath);
         this.init();
     }
 
@@ -26,7 +26,7 @@ class CredentialDatabase {
                 error_message TEXT
             )
         `);
-        
+
         this.db.exec(`
             CREATE INDEX IF NOT EXISTS idx_username ON failed_credentials(username)
         `);
@@ -51,9 +51,9 @@ class CredentialDatabase {
     getStats() {
         const total = this.db.prepare('SELECT COUNT(*) as count FROM failed_credentials').get();
         const today = this.db.prepare(
-            'SELECT COUNT(*) as count FROM failed_credentials WHERE DATE(attempted_at) = DATE(\'now\')'
+            "SELECT COUNT(*) as count FROM failed_credentials WHERE DATE(attempted_at) = DATE('now')"
         ).get();
-        
+
         return {
             total_failed: total.count,
             failed_today: today.count
