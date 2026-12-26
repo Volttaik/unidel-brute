@@ -4,7 +4,7 @@ app = "unidel-brute"
 primary_region = "iad"
 
 [build]
-  builder = "heroku/buildpacks:22"
+  # Dockerfile will be used for building
 
 [env]
   PORT = "8080"
