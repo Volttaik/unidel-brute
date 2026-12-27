@@ -103,18 +103,22 @@ https://unidel-brute.fly.dev
 |----------|---------|-------------|
 | `PORT` | `8080` | Server port |
 | `NODE_ENV` | `production` | Node environment |
-| `LOGIN_URL` | `https://unidel.waeup.org/login` | Login URL to test |
+| `LOGIN_URL` | `https://unidel.waeup.org/login` | Login URL to test (form POST, session cookies kept per worker) |
+| `LOGIN_FIELD` | `form.login` | Username form field name |
+| `PASSWORD_FIELD` | `form.password` | Password form field name |
 | `TARGET_PER_MINUTE` | `10000` | Attempts per minute |
 | `MAX_CONCURRENCY` | `1000` | Max requests in flight at once |
 | `REQUEST_TIMEOUT_MS` | `30000` | Per-request timeout |
 
 ### Login URL
 
-Edit `engine/credentialEngine.js` to change the login URL:
+Set the `LOGIN_URL` environment variable (or edit `this.LOGIN_URL` in `engine/credentialEngine.js`):
 
 ```javascript
 this.LOGIN_URL = 'https://unidel.waeup.org/login';
 ```
+
+A login is successful when the reply page is no longer the login form (for example it shows a Logout link or moves to a student page). The full name is read from the page.
 
 ## 📁 Project Structure
 
