@@ -1,10 +1,16 @@
 const express = require('express');
 const cors = require('cors');
 const path = require('path');
+const http = require('http');
+const { WebSocketServer } = require('ws');
 const CredentialEngine = require('./engine/credentialEngine');
 
 const app = express();
 const PORT = process.env.PORT || 8080;
+const server = http.createServer(app);
+
+// WebSocket server for live logs and stats.
+const wss = new WebSocketServer({ server, path: '/ws' });
 
 // Middleware
 app.use(cors());
@@ -15,25 +21,43 @@ app.use(express.static(path.join(__dirname, 'public')));
 const engine = new CredentialEngine();
 const db = engine.db;
 
+// Broadcast live logs to every connected client.
+engine.on('log', (entry) => {
+    const payload = JSON.stringify({ type: 'log', entry });
+    wss.clients.forEach((client) => {
+        if (client.readyState === 1) {
+            client.send(payload);
+        }
+    });
+});
+
+// Broadcast stats snapshot every second.
+engine.on('stats', (stats) => {
+    const payload = JSON.stringify({ type: 'stats', stats });
+    wss.clients.forEach((client) => {
+        if (client.readyState === 1) {
+            client.send(payload);
+        }
+    });
+});
+
+wss.on('connection', (ws) => {
+    // Send a snapshot on connect.
+    ws.send(JSON.stringify({ type: 'stats', stats: engine.getFullStats() }));
+    ws.on('error', () => {});
+});
+
 // API Routes
 app.get('/api/health', (req, res) => {
-    res.json({ 
-        status: 'healthy', 
+    res.json({
+        status: 'healthy',
         timestamp: new Date().toISOString(),
         engineRunning: engine.isRunning()
     });
 });
 
 app.get('/api/stats', (req, res) => {
-    const stats = engine.getStats();
-    const dbStats = db.getStats();
-    res.json({
-        ...stats,
-        ...dbStats,
-        target_per_minute: engine.targetPerMinute,
-        max_concurrency: engine.maxConcurrency,
-        in_flight: engine.inFlight
-    });
+    res.json(engine.getFullStats());
 });
 
 app.get('/api/users', (req, res) => {
@@ -47,10 +71,21 @@ app.get('/api/users/latest/:count', (req, res) => {
     res.json({ users });
 });
 
+app.get('/api/active', (req, res) => {
+    const usernames = db.getActiveUsernames();
+    res.json({ count: usernames.length, usernames: usernames.slice(-200) });
+});
+
 app.get('/api/failed/recent', (req, res) => {
     const limit = parseInt(req.query.limit) || 50;
     const failures = db.getRecentFailures(limit);
     res.json({ failures });
+});
+
+app.post('/api/failed/clear', (req, res) => {
+    db.clearFailed();
+    db.flush();
+    res.json({ status: 'cleared' });
 });
 
 app.get('/api/logs', (req, res) => {
@@ -73,7 +108,8 @@ app.post('/api/engine/stop', (req, res) => {
 
 app.get('/api/engine/status', (req, res) => {
     res.json({
-        running: engine.isRunning()
+        running: engine.isRunning(),
+        mode: engine.mode
     });
 });
 
@@ -94,9 +130,10 @@ app.use((req, res, next) => {
 });
 
 // Start server
-app.listen(PORT, '0.0.0.0', () => {
+server.listen(PORT, '0.0.0.0', () => {
     console.log(`🚀 Unidel Brute Force Engine running on port ${PORT}`);
     console.log(`📊 Dashboard available at http://localhost:${PORT}`);
+    console.log(`🔌 Live WebSocket endpoint: ws://localhost:${PORT}/ws`);
 });
 
 // Persist state and flush data on shutdown

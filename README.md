@@ -10,7 +10,9 @@ A powerful, real-time credential testing engine with a beautiful web dashboard. 
 - **Success Tracking**: Saves successful logins with user info (email, name, phone)
 - **Failure Tracking**: Stores failed credentials in a JSON file to avoid re-testing
 - **High Throughput**: Targets 10,000 attempts per minute with up to 1,000 concurrent requests
-- **Persistent Session**: Stats, logs, users, failed credentials and engine state are saved to disk; the engine resumes automatically after a restart unless you stop it
+- **Power Mode**: First tests new usernames (`D1020000`–`D1029999`). When all usernames are tried, it switches to password mode and focuses all capacity on password testing against active usernames
+- **Live Dashboard**: Soft UI dashboard with live logs and stats over a WebSocket (`/ws`); no page refresh
+- **Persistent Session**: Stats, logs, users, failed credentials, active usernames and engine state are saved to disk; the engine resumes automatically after a restart unless you stop it
 - **Beautiful Dashboard**: Modern Vue.js + Tailwind CSS frontend with real-time updates
 - **Cloud Ready**: Pre-configured for fly.io deployment
 
@@ -58,6 +60,9 @@ Open your browser to: **http://localhost:8080**
 | `/api/users/latest/:count` | GET | Latest N successful users |
 | `/api/failed/recent` | GET | Recent failed attempts |
 | `/api/logs` | GET | Log entries |
+| `/api/active` | GET | Active (valid) usernames |
+| `/api/failed/clear` | POST | Clear the failed username list |
+| `/ws` | WebSocket | Live logs and stats stream |
 | `/api/engine/start` | POST | Start credential engine |
 | `/api/engine/stop` | POST | Stop credential engine |
 | `/api/engine/status` | GET | Engine status |

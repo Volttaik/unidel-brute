@@ -3,300 +3,379 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>🔐 Unidel Brute Force Engine</title>
+    <title>🔐 Unidel Engine</title>
     <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
-    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
-        
-        * { font-family: 'Inter', sans-serif; }
-        
-        .bg-gradient-custom {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        :root {
+            --bg: #e8ecf3;
+            --card: #e8ecf3;
+            --shadow-dark: #c3c9d4;
+            --shadow-light: #ffffff;
+            --text: #2d3748;
+            --text-soft: #718096;
+            --accent: #6d5efc;
+            --accent-2: #00c9a7;
+            --danger: #ff6b81;
+            --success: #22c55e;
+            --warn: #f59e0b;
         }
-        
-        .card-glass {
-            background: rgba(255, 255, 255, 0.95);
-            backdrop-filter: blur(10px);
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .soft {
+            background: var(--card);
+            border-radius: 24px;
+            box-shadow: 10px 10px 24px var(--shadow-dark), -10px -10px 24px var(--shadow-light);
+        }
+
+        .soft-sm {
+            background: var(--card);
             border-radius: 16px;
-            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            box-shadow: 6px 6px 14px var(--shadow-dark), -6px -6px 14px var(--shadow-light);
         }
-        
-        .stat-card {
-            transition: all 0.3s ease;
+
+        .soft-inset {
+            background: var(--bg);
+            border-radius: 16px;
+            box-shadow: inset 6px 6px 12px var(--shadow-dark), inset -6px -6px 12px var(--shadow-light);
         }
-        
-        .stat-card:hover {
-            transform: translateY(-4px);
-            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15);
+
+        .soft-btn {
+            background: var(--card);
+            border: none;
+            border-radius: 16px;
+            padding: 14px 22px;
+            font-weight: 700;
+            font-size: 14px;
+            color: var(--text);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            transition: transform .15s ease, box-shadow .15s ease, color .15s ease;
+            box-shadow: 6px 6px 14px var(--shadow-dark), -6px -6px 14px var(--shadow-light);
         }
-        
-        .pulse-dot {
-            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+
+        .soft-btn:hover:not(:disabled) { transform: translateY(-2px); }
+        .soft-btn:active:not(:disabled) {
+            transform: translateY(1px);
+            box-shadow: inset 4px 4px 8px var(--shadow-dark), inset -4px -4px 8px var(--shadow-light);
         }
-        
-        @keyframes pulse {
-            0%, 100% { opacity: 1; }
-            50% { opacity: 0.5; }
+        .soft-btn:disabled { opacity: .45; cursor: not-allowed; }
+
+        .soft-btn.start { color: var(--success); }
+        .soft-btn.stop { color: var(--danger); }
+        .soft-btn.refresh { color: var(--accent); }
+        .soft-btn.download { color: var(--accent-2); }
+        .soft-btn.clear { color: var(--warn); }
+
+        .pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            border-radius: 999px;
+            font-size: 13px;
+            font-weight: 700;
+            background: var(--card);
+            box-shadow: inset 4px 4px 8px var(--shadow-dark), inset -4px -4px 8px var(--shadow-light);
         }
-        
-        .log-entry {
-            transition: all 0.2s ease;
-        }
-        
-        .log-entry:hover {
-            background: rgba(0, 0, 0, 0.02);
-        }
-        
-        .progress-bar {
-            transition: width 0.5s ease;
-        }
-        
-        .spinner {
-            border: 3px solid rgba(102, 126, 234, 0.3);
+
+        .dot {
+            width: 10px;
+            height: 10px;
             border-radius: 50%;
-            border-top-color: #667eea;
-            animation: spin 1s linear infinite;
         }
-        
-        @keyframes spin {
-            to { transform: rotate(360deg); }
+        .dot.on { background: var(--success); animation: pulse 1.6s infinite; }
+        .dot.off { background: var(--danger); }
+        .dot.ws { background: var(--accent); }
+        .dot.ws-off { background: #a0aec0; }
+
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(34,197,94,.6); }
+            50% { box-shadow: 0 0 0 8px rgba(34,197,94,0); }
         }
-        
-        ::-webkit-scrollbar {
-            width: 8px;
-            height: 8px;
+
+        .stat-label { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--text-soft); font-weight: 700; }
+        .stat-value { font-size: 34px; font-weight: 900; letter-spacing: -.02em; margin-top: 6px; }
+        .stat-icon {
+            width: 52px; height: 52px; border-radius: 16px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 22px;
+            background: var(--card);
+            box-shadow: inset 4px 4px 8px var(--shadow-dark), inset -4px -4px 8px var(--shadow-light);
         }
-        
-        ::-webkit-scrollbar-track {
-            background: #f1f1f1;
-            border-radius: 4px;
+
+        .mode-badge {
+            font-size: 11px; font-weight: 800; padding: 3px 10px; border-radius: 999px;
+            text-transform: uppercase; letter-spacing: .06em;
         }
-        
-        ::-webkit-scrollbar-thumb {
-            background: #c1c1c1;
-            border-radius: 4px;
+        .mode-username { background: rgba(109,94,252,.15); color: var(--accent); }
+        .mode-password { background: rgba(0,201,167,.18); color: #0a8f77; }
+
+        .live-log { max-height: 520px; overflow-y: auto; padding: 4px; }
+
+        .log-item {
+            border-radius: 12px;
+            padding: 10px 12px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 13px;
+            animation: slideIn .18s ease-out;
         }
-        
-        ::-webkit-scrollbar-thumb:hover {
-            background: #a1a1a1;
+        .log-item.ok { background: rgba(34,197,94,.14); }
+        .log-item.fail { background: rgba(255,107,129,.12); }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(-4px); }
+            to { opacity: 1; transform: translateY(0); }
         }
-        
-        .gradient-text {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
+
+        .mono { font-family: 'SFMono-Regular', Consolas, monospace; }
+        .log-time { color: var(--text-soft); font-size: 11px; min-width: 62px; }
+        .log-user { font-weight: 800; }
+        .log-pass { color: #b7791f; font-weight: 700; }
+
+        table { width: 100%; border-collapse: collapse; }
+        th { text-align: left; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--text-soft); padding: 12px 14px; }
+        td { padding: 12px 14px; font-size: 13px; border-top: 1px solid rgba(163,174,194,.25); }
+
+        .bar {
+            height: 16px; border-radius: 999px; overflow: hidden;
+            background: var(--bg);
+            box-shadow: inset 3px 3px 6px var(--shadow-dark), inset -3px -3px 6px var(--shadow-light);
         }
+        .bar > div {
+            height: 100%; border-radius: 999px;
+            background: linear-gradient(90deg, var(--accent), var(--accent-2));
+            transition: width .6s ease;
+        }
+
+        .wrap { max-width: 1280px; margin: 0 auto; padding: 0 20px; }
+
+        .header-bar { padding: 26px 0; }
+        .title-gradient {
+            background: linear-gradient(135deg, #6d5efc, #00c9a7);
+            -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+        }
+
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-thumb { background: #cdd4e0; border-radius: 4px; }
     </style>
 </head>
-<body class="bg-gray-50">
-    <div id="app" class="min-h-screen">
-        <!-- Header -->
-        <header class="bg-gradient-custom text-white shadow-lg">
-            <div class="max-w-7xl mx-auto px-4 py-6">
-                <div class="flex items-center justify-between">
-                    <div>
-                        <h1 class="text-3xl font-bold">
-                            <i class="fas fa-shield-alt mr-3"></i>
-                            Unidel Brute Force Engine
-                        </h1>
-                        <p class="text-white/80 mt-1">Real-time credential testing & monitoring</p>
+<body>
+    <div id="app">
+        <header class="header-bar">
+            <div class="wrap" style="display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;">
+                <div>
+                    <h1 style="font-size:28px;font-weight:900;letter-spacing:-.02em;">
+                        <i class="fas fa-shield-halved" style="color:var(--accent);margin-right:10px;"></i>
+                        Unidel <span class="title-gradient">Engine</span>
+                    </h1>
+                    <p style="color:var(--text-soft);font-size:13px;margin-top:4px;">Live credential testing &amp; monitoring</p>
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+                    <div class="pill">
+                        <span class="dot" :class="wsConnected ? 'ws' : 'ws-off'"></span>
+                        {{ wsConnected ? 'Live' : 'Reconnecting…' }}
                     </div>
-                    <div class="flex items-center gap-4">
-                        <div class="hidden md:flex items-center gap-2 bg-white/20 px-4 py-2 rounded-full">
-                            <i class="fas fa-bolt"></i>
-                            <span class="font-medium">{{ stats.target_per_minute || 0 }}/min</span>
-                        </div>
-                        <div class="flex items-center gap-2 bg-white/20 px-4 py-2 rounded-full">
-                            <div :class="['w-3 h-3 rounded-full', engineStatus.running ? 'bg-green-400 pulse-dot' : 'bg-red-400']"></div>
-                            <span class="font-medium">{{ engineStatus.running ? 'Running' : 'Stopped' }}</span>
-                        </div>
-                        <div class="text-sm text-white/70">{{ lastUpdate }}</div>
+                    <div class="pill">
+                        <span class="dot" :class="stats.running ? 'on' : 'off'"></span>
+                        {{ stats.running ? 'Running' : 'Stopped' }}
+                    </div>
+                    <div class="pill">
+                        <i class="fas fa-bolt" style="color:var(--warn)"></i>
+                        {{ stats.target_per_minute || 0 }}/min
+                    </div>
+                    <div class="pill">
+                        <i class="fas fa-gauge-high" style="color:var(--accent)"></i>
+                        {{ actualRate }}/min
                     </div>
                 </div>
             </div>
         </header>
 
-        <!-- Main Content -->
-        <main class="max-w-7xl mx-auto px-4 py-8">
+        <main class="wrap" style="padding-bottom:40px;">
             <!-- Controls -->
-            <div class="flex justify-center gap-4 mb-8">
-                <button @click="startEngine" :disabled="engineStatus.running" 
-                    class="px-6 py-3 bg-green-500 hover:bg-green-600 disabled:bg-green-300 text-white font-semibold rounded-lg shadow-lg transition-all flex items-center gap-2">
+            <div style="display:flex;flex-wrap:wrap;gap:14px;justify-content:center;margin:8px 0 28px;">
+                <button class="soft-btn start" @click="startEngine" :disabled="stats.running">
                     <i class="fas fa-play"></i> Start Engine
                 </button>
-                <button @click="stopEngine" :disabled="!engineStatus.running"
-                    class="px-6 py-3 bg-red-500 hover:bg-red-600 disabled:bg-red-300 text-white font-semibold rounded-lg shadow-lg transition-all flex items-center gap-2">
+                <button class="soft-btn stop" @click="stopEngine" :disabled="!stats.running">
                     <i class="fas fa-stop"></i> Stop Engine
                 </button>
-                <button @click="refreshAll"
-                    class="px-6 py-3 bg-blue-500 hover:bg-blue-600 text-white font-semibold rounded-lg shadow-lg transition-all flex items-center gap-2">
-                    <i class="fas fa-sync-alt"></i> Refresh
-                </button>
-                <button @click="downloadUsers" :disabled="users.length === 0"
-                    class="px-6 py-3 bg-purple-500 hover:bg-purple-600 disabled:bg-purple-300 text-white font-semibold rounded-lg shadow-lg transition-all flex items-center gap-2">
+                <button class="soft-btn download" @click="downloadUsers">
                     <i class="fas fa-download"></i> Download Users
                 </button>
+                <button class="soft-btn clear" @click="clearFailed">
+                    <i class="fas fa-eraser"></i> Clear Failed
+                </button>
             </div>
 
-            <!-- Statistics Cards -->
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-                <div class="card-glass stat-card p-6">
-                    <div class="flex items-center justify-between">
-                        <div>
-                            <p class="text-gray-500 text-sm font-medium">Total Generated</p>
-                            <p class="text-4xl font-bold gradient-text mt-2">{{ stats.total_generated || 0 }}</p>
-                        </div>
-                        <div class="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center">
-                            <i class="fas fa-key text-3xl text-blue-500"></i>
-                        </div>
+            <!-- Stats cards -->
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px;margin-bottom:24px;">
+                <div class="soft" style="padding:22px;display:flex;justify-content:space-between;align-items:center;">
+                    <div>
+                        <div class="stat-label">Total Tested</div>
+                        <div class="stat-value">{{ fmt(stats.total_generated) }}</div>
                     </div>
+                    <div class="stat-icon" style="color:var(--accent)"><i class="fas fa-key"></i></div>
                 </div>
-
-                <div class="card-glass stat-card p-6">
-                    <div class="flex items-center justify-between">
-                        <div>
-                            <p class="text-gray-500 text-sm font-medium">Successful Logins</p>
-                            <p class="text-4xl font-bold text-green-500 mt-2">{{ stats.successful_logins || 0 }}</p>
-                        </div>
-                        <div class="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center">
-                            <i class="fas fa-check-circle text-3xl text-green-500"></i>
-                        </div>
+                <div class="soft" style="padding:22px;display:flex;justify-content:space-between;align-items:center;">
+                    <div>
+                        <div class="stat-label">Successful Logins</div>
+                        <div class="stat-value" style="color:var(--success)">{{ fmt(stats.successful_logins) }}</div>
                     </div>
+                    <div class="stat-icon" style="color:var(--success)"><i class="fas fa-check"></i></div>
                 </div>
-
-                <div class="card-glass stat-card p-6">
-                    <div class="flex items-center justify-between">
-                        <div>
-                            <p class="text-gray-500 text-sm font-medium">Failed Attempts</p>
-                            <p class="text-4xl font-bold text-red-500 mt-2">{{ stats.failed_logins || 0 }}</p>
-                        </div>
-                        <div class="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center">
-                            <i class="fas fa-times-circle text-3xl text-red-500"></i>
-                        </div>
+                <div class="soft" style="padding:22px;display:flex;justify-content:space-between;align-items:center;">
+                    <div>
+                        <div class="stat-label">Failed Attempts</div>
+                        <div class="stat-value" style="color:var(--danger)">{{ fmt(stats.failed_logins) }}</div>
                     </div>
+                    <div class="stat-icon" style="color:var(--danger)"><i class="fas fa-xmark"></i></div>
                 </div>
-
-                <div class="card-glass stat-card p-6">
-                    <div class="flex items-center justify-between">
-                        <div>
-                            <p class="text-gray-500 text-sm font-medium">Success Rate</p>
-                            <p class="text-4xl font-bold text-purple-500 mt-2">{{ successRate }}%</p>
-                        </div>
-                        <div class="w-16 h-16 bg-purple-100 rounded-full flex items-center justify-center">
-                            <i class="fas fa-chart-line text-3xl text-purple-500"></i>
-                        </div>
+                <div class="soft" style="padding:22px;display:flex;justify-content:space-between;align-items:center;">
+                    <div>
+                        <div class="stat-label">Success Rate</div>
+                        <div class="stat-value">{{ successRate }}%</div>
                     </div>
+                    <div class="stat-icon" style="color:var(--accent-2)"><i class="fas fa-chart-line"></i></div>
                 </div>
             </div>
 
-            <!-- Success Rate Progress -->
-            <div class="card-glass p-6 mb-8">
-                <div class="flex items-center justify-between mb-2">
-                    <span class="text-sm font-medium text-gray-700">Success Rate Progress</span>
-                    <span class="text-sm font-bold text-purple-600">{{ successRate }}%</span>
+            <!-- Mode + phase info -->
+            <div class="soft" style="padding:20px 24px;margin-bottom:24px;">
+                <div style="display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:center;">
+                    <div style="display:flex;align-items:center;gap:12px;">
+                        <span class="soft-sm" style="padding:10px 14px;font-weight:800;font-size:12px;">
+                            <i class="fas fa-crosshairs" style="color:var(--accent);margin-right:6px;"></i>
+                            PHASE:
+                        </span>
+                        <span class="mode-badge" :class="stats.mode === 'password' ? 'mode-password' : 'mode-username'">
+                            {{ stats.mode === 'password' ? 'Password Mode — active usernames' : 'Username Mode — testing new usernames' }}
+                        </span>
+                    </div>
+                    <div style="display:flex;flex-wrap:wrap;gap:10px;">
+                        <span class="soft-sm" style="padding:8px 14px;font-size:12px;font-weight:700;">
+                            <i class="fas fa-user-check" style="color:var(--accent-2);margin-right:6px;"></i>
+                            Active usernames: {{ fmt(stats.active_usernames) }}
+                        </span>
+                        <span class="soft-sm" style="padding:8px 14px;font-size:12px;font-weight:700;">
+                            <i class="fas fa-lock" style="color:var(--warn);margin-right:6px;"></i>
+                            Password attempts: {{ fmt(stats.password_attempts) }}
+                        </span>
+                        <span class="soft-sm" style="padding:8px 14px;font-size:12px;font-weight:700;">
+                            <i class="fas fa-arrows-rotate" style="color:var(--accent);margin-right:6px;"></i>
+                            In flight: {{ stats.in_flight || 0 }}
+                        </span>
+                    </div>
                 </div>
-                <div class="w-full bg-gray-200 rounded-full h-4 overflow-hidden">
-                    <div class="progress-bar h-full bg-gradient-to-r from-blue-500 to-purple-500 rounded-full" :style="{ width: successRate + '%' }"></div>
+                <div style="margin-top:18px;">
+                    <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700;color:var(--text-soft);margin-bottom:8px;">
+                        <span>Success Rate Progress</span>
+                        <span>{{ successRate }}%</span>
+                    </div>
+                    <div class="bar"><div :style="{ width: successRate + '%' }"></div></div>
                 </div>
             </div>
 
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                <!-- Live Logs -->
-                <div class="card-glass p-6">
-                    <h2 class="text-xl font-bold text-gray-800 mb-4 flex items-center gap-2">
-                        <i class="fas fa-terminal text-blue-500"></i> Live Logs
-                    </h2>
-                    <div class="h-96 overflow-y-auto bg-gray-900 rounded-lg p-4 font-mono text-sm">
-                        <div v-if="logs.length === 0" class="text-gray-500 text-center py-8">
-                            No logs yet. Start the engine to see activity.
-                        </div>
-                        <div v-for="(log, index) in logs" :key="index" class="log-entry p-3 mb-2 rounded-lg"
-                            :class="log.success ? 'bg-green-900/30 border-l-4 border-green-500' : 'bg-red-900/30 border-l-4 border-red-500'">
-                            <div class="text-gray-400 text-xs mb-1">{{ formatTime(log.timestamp) }}</div>
-                            <div class="flex items-center gap-2">
-                                <span :class="['px-2 py-0.5 rounded text-xs font-bold', log.success ? 'bg-green-500 text-white' : 'bg-red-500 text-white']">
-                                    {{ log.success ? 'SUCCESS' : 'FAILED' }}
+            <!-- Live logs + tables -->
+            <div style="display:grid;grid-template-columns:1fr;gap:24px;">
+                <div class="soft" style="padding:24px;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+                        <h2 style="font-size:18px;font-weight:800;display:flex;align-items:center;gap:10px;">
+                            <i class="fas fa-terminal" style="color:var(--accent)"></i> Live Logs
+                        </h2>
+                        <span style="font-size:12px;color:var(--text-soft);">Streaming in real time via WebSocket</span>
+                    </div>
+                    <div class="soft-inset" style="padding:12px;">
+                        <div class="live-log">
+                            <div v-if="logs.length === 0" style="color:var(--text-soft);text-align:center;padding:40px 0;font-size:13px;">
+                                No activity yet. Start the engine to see live attempts.
+                            </div>
+                            <div v-for="(log, index) in logs" :key="index" class="log-item" :class="log.success ? 'ok' : 'fail'">
+                                <span class="log-time mono">{{ formatTime(log.timestamp) }}</span>
+                                <span class="mode-badge" :class="log.phase === 'password' ? 'mode-password' : 'mode-username'">{{ log.phase || 'user' }}</span>
+                                <span class="log-user mono">{{ log.username }}</span>
+                                <span class="log-pass mono">{{ log.password }}</span>
+                                <span style="margin-left:auto;font-size:11px;font-weight:800;" :style="{ color: log.success ? 'var(--success)' : 'var(--danger)' }">
+                                    {{ log.success ? 'OK' : 'FAIL' }}
                                 </span>
-                                <span class="text-white font-mono">{{ log.username }}</span>
-                                <span class="text-gray-400">|</span>
-                                <span class="text-yellow-400 font-mono">{{ log.password }}</span>
-                            </div>
-                            <div v-if="log.user_info" class="text-green-400 text-xs mt-1">
-                                {{ log.user_info.email }}
-                            </div>
-                            <div v-if="log.error" class="text-red-400 text-xs mt-1">
-                                {{ log.error }}
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <!-- Successful Users -->
-                <div class="card-glass p-6">
-                    <h2 class="text-xl font-bold text-gray-800 mb-4 flex items-center gap-2">
-                        <i class="fas fa-users text-green-500"></i> Successful Logins (Latest 10)
-                    </h2>
-                    <div class="overflow-x-auto">
-                        <table class="w-full">
-                            <thead class="bg-gray-100">
-                                <tr>
-                                    <th class="px-4 py-2 text-left text-xs font-semibold text-gray-600 uppercase">Username</th>
-                                    <th class="px-4 py-2 text-left text-xs font-semibold text-gray-600 uppercase">Email</th>
-                                    <th class="px-4 py-2 text-left text-xs font-semibold text-gray-600 uppercase">Time</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr v-if="users.length === 0" class="border-b">
-                                    <td colspan="3" class="px-4 py-8 text-center text-gray-500">No successful logins yet</td>
-                                </tr>
-                                <tr v-for="(user, index) in users" :key="index" class="border-b hover:bg-gray-50">
-                                    <td class="px-4 py-3 font-mono text-sm">{{ user.username }}</td>
-                                    <td class="px-4 py-3 text-sm text-gray-600">{{ user.email || 'N/A' }}</td>
-                                    <td class="px-4 py-3 text-sm text-gray-500">{{ formatTime(user.logged_in_at) }}</td>
-                                </tr>
-                            </tbody>
-                        </table>
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:24px;">
+                    <!-- Successful Users -->
+                    <div class="soft" style="padding:24px;">
+                        <h2 style="font-size:18px;font-weight:800;margin-bottom:14px;display:flex;align-items:center;gap:10px;">
+                            <i class="fas fa-users" style="color:var(--success)"></i> Successful Logins
+                        </h2>
+                        <div class="soft-inset" style="padding:6px;max-height:340px;overflow:auto;">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Username</th>
+                                        <th>Email</th>
+                                        <th>Time</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr v-if="users.length === 0">
+                                        <td colspan="3" style="text-align:center;color:var(--text-soft);padding:28px;">No successful logins yet</td>
+                                    </tr>
+                                    <tr v-for="(user, index) in users" :key="index">
+                                        <td class="mono" style="font-weight:700;">{{ user.username }}</td>
+                                        <td>{{ user.email || 'N/A' }}</td>
+                                        <td style="color:var(--text-soft);">{{ formatTime(user.logged_in_at) }}</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Recent Failures -->
+                    <div class="soft" style="padding:24px;">
+                        <h2 style="font-size:18px;font-weight:800;margin-bottom:14px;display:flex;align-items:center;gap:10px;">
+                            <i class="fas fa-triangle-exclamation" style="color:var(--danger)"></i> Recent Failures
+                        </h2>
+                        <div class="soft-inset" style="padding:6px;max-height:340px;overflow:auto;">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Username</th>
+                                        <th>Time</th>
+                                        <th>Error</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr v-if="failures.length === 0">
+                                        <td colspan="3" style="text-align:center;color:var(--text-soft);padding:28px;">No failures yet</td>
+                                    </tr>
+                                    <tr v-for="(failure, index) in failures" :key="index">
+                                        <td class="mono" style="font-weight:700;">{{ failure.username }}</td>
+                                        <td style="color:var(--text-soft);">{{ formatTime(failure.attempted_at) }}</td>
+                                        <td style="color:var(--danger);">{{ failure.error || 'Login failed' }}</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
                 </div>
-            </div>
-
-            <!-- Recent Failures -->
-            <div class="card-glass p-6 mt-8">
-                <h2 class="text-xl font-bold text-gray-800 mb-4 flex items-center gap-2">
-                    <i class="fas fa-database text-red-500"></i> Recent Failures (Latest 10)
-                </h2>
-                <div class="overflow-x-auto">
-                    <table class="w-full">
-                        <thead class="bg-gray-100">
-                            <tr>
-                                <th class="px-4 py-2 text-left text-xs font-semibold text-gray-600 uppercase">Username</th>
-                                <th class="px-4 py-2 text-left text-xs font-semibold text-gray-600 uppercase">Attempted At</th>
-                                <th class="px-4 py-2 text-left text-xs font-semibold text-gray-600 uppercase">Error</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr v-if="failures.length === 0" class="border-b">
-                                <td colspan="3" class="px-4 py-8 text-center text-gray-500">No failures yet</td>
-                            </tr>
-                            <tr v-for="(failure, index) in failures" :key="index" class="border-b hover:bg-gray-50">
-                                <td class="px-4 py-3 font-mono text-sm">{{ failure.username }}</td>
-                                <td class="px-4 py-3 text-sm text-gray-600">{{ formatTime(failure.attempted_at) }}</td>
-                                <td class="px-4 py-3 text-sm text-red-500">{{ failure.error || 'Login failed' }}</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-
-            <!-- Auto-refresh Status -->
-            <div class="text-center mt-6 text-gray-500 text-sm">
-                <span v-if="isRefreshing" class="inline-flex items-center gap-2">
-                    <div class="spinner w-4 h-4"></div> Refreshing...
-                </span>
-                <span v-else>Auto-refreshing every 5 seconds &middot; Session is saved and resumes after restart</span>
             </div>
         </main>
     </div>
@@ -311,10 +390,10 @@
                     users: [],
                     failures: [],
                     logs: [],
-                    engineStatus: { running: false },
-                    lastUpdate: '',
-                    isRefreshing: false,
-                    refreshInterval: null
+                    wsConnected: false,
+                    ws: null,
+                    recentTimestamps: [],
+                    lastLogRefresh: 0
                 };
             },
             computed: {
@@ -322,87 +401,105 @@
                     const total = this.stats.total_generated || 0;
                     const success = this.stats.successful_logins || 0;
                     return total > 0 ? ((success / total) * 100).toFixed(1) : '0.0';
+                },
+                actualRate() {
+                    const now = Date.now();
+                    const cutoff = now - 60000;
+                    const count = this.recentTimestamps.filter(t => t >= cutoff).length;
+                    return count;
                 }
             },
             methods: {
-                async fetchStats() {
-                    try {
-                        const res = await fetch('/api/stats');
-                        this.stats = await res.json();
-                    } catch (e) { console.error('Stats error:', e); }
+                fmt(n) {
+                    return (n || 0).toLocaleString();
                 },
-                async fetchUsers() {
-                    try {
-                        const res = await fetch('/api/users/latest/10');
-                        const data = await res.json();
-                        this.users = data.users;
-                    } catch (e) { console.error('Users error:', e); }
+                formatTime(isoString) {
+                    if (!isoString) return '';
+                    return new Date(isoString).toLocaleTimeString();
                 },
-                async fetchFailures() {
+                async fetchInitial() {
                     try {
-                        const res = await fetch('/api/failed/recent?limit=10');
-                        const data = await res.json();
-                        this.failures = data.failures;
-                    } catch (e) { console.error('Failures error:', e); }
+                        const [u, f, l] = await Promise.all([
+                            fetch('/api/users/latest/10').then(r => r.json()),
+                            fetch('/api/failed/recent?limit=10').then(r => r.json()),
+                            fetch('/api/logs').then(r => r.json())
+                        ]);
+                        this.users = u.users || [];
+                        this.failures = f.failures || [];
+                        this.logs = l.logs || [];
+                    } catch (e) { console.error(e); }
                 },
-                async fetchLogs() {
+                async refreshTables() {
                     try {
-                        const res = await fetch('/api/logs');
-                        const data = await res.json();
-                        this.logs = data.logs;
-                    } catch (e) { console.error('Logs error:', e); }
+                        const [u, f] = await Promise.all([
+                            fetch('/api/users/latest/10').then(r => r.json()),
+                            fetch('/api/failed/recent?limit=10').then(r => r.json())
+                        ]);
+                        this.users = u.users || [];
+                        this.failures = f.failures || [];
+                    } catch (e) { console.error(e); }
                 },
-                async fetchEngineStatus() {
-                    try {
-                        const res = await fetch('/api/engine/status');
-                        this.engineStatus = await res.json();
-                    } catch (e) { console.error('Engine status error:', e); }
+                connectWs() {
+                    const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+                    const ws = new WebSocket(`${proto}://${location.host}/ws`);
+                    this.ws = ws;
+
+                    ws.onopen = () => { this.wsConnected = true; };
+                    ws.onclose = () => {
+                        this.wsConnected = false;
+                        setTimeout(() => this.connectWs(), 1500);
+                    };
+                    ws.onerror = () => { try { ws.close(); } catch (e) {} };
+                    ws.onmessage = (event) => {
+                        try {
+                            const msg = JSON.parse(event.data);
+                            if (msg.type === 'log') {
+                                this.logs.unshift(msg.entry);
+                                if (this.logs.length > 200) this.logs.length = 200;
+                                this.recentTimestamps.push(Date.now());
+                                if (this.recentTimestamps.length > 2000) {
+                                    this.recentTimestamps.splice(0, this.recentTimestamps.length - 2000);
+                                }
+                                // Refresh the summary tables a few times per second, not every second.
+                                const now = Date.now();
+                                if (now - this.lastLogRefresh > 1500) {
+                                    this.lastLogRefresh = now;
+                                    this.refreshTables();
+                                }
+                            } else if (msg.type === 'stats') {
+                                this.stats = msg.stats;
+                            }
+                        } catch (e) { console.error(e); }
+                    };
                 },
                 async startEngine() {
                     try {
                         await fetch('/api/engine/start', { method: 'POST' });
-                        this.refreshAll();
                     } catch (e) { alert('Error: ' + e.message); }
                 },
                 async stopEngine() {
                     try {
                         await fetch('/api/engine/stop', { method: 'POST' });
-                        this.refreshAll();
                     } catch (e) { alert('Error: ' + e.message); }
                 },
-                async refreshAll() {
-                    this.isRefreshing = true;
-                    await Promise.all([
-                        this.fetchStats(),
-                        this.fetchUsers(),
-                        this.fetchFailures(),
-                        this.fetchLogs(),
-                        this.fetchEngineStatus()
-                    ]);
-                    this.lastUpdate = new Date().toLocaleTimeString();
-                    this.isRefreshing = false;
+                async clearFailed() {
+                    if (!confirm('Clear the failed username list? This starts a fresh run.')) return;
+                    try {
+                        await fetch('/api/failed/clear', { method: 'POST' });
+                        await this.refreshTables();
+                    } catch (e) { alert('Error: ' + e.message); }
                 },
                 downloadUsers() {
-                    if (this.users.length === 0) {
-                        alert('No users to download');
-                        return;
-                    }
                     window.location.href = '/api/download/users';
-                },
-                formatTime(isoString) {
-                    if (!isoString) return '';
-                    const date = new Date(isoString);
-                    return date.toLocaleTimeString();
                 }
             },
             mounted() {
-                this.refreshAll();
-                this.refreshInterval = setInterval(() => {
-                    if (!this.isRefreshing) this.refreshAll();
-                }, 5000);
-            },
-            beforeUnmount() {
-                if (this.refreshInterval) clearInterval(this.refreshInterval);
+                this.fetchInitial();
+                this.connectWs();
+                // Keep rate fresh even when idle.
+                setInterval(() => {
+                    this.recentTimestamps = this.recentTimestamps.filter(t => Date.now() - t < 60000);
+                }, 1000);
             }
         }).mount('#app');
     </script>

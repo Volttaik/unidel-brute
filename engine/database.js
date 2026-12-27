@@ -5,6 +5,7 @@ class CredentialDatabase {
     constructor() {
         const dataDir = path.join(__dirname, '..', 'data');
         this.dbFile = path.join(dataDir, 'failed_credentials.json');
+        this.activeFile = path.join(dataDir, 'active_usernames.json');
 
         if (!fs.existsSync(dataDir)) {
             fs.mkdirSync(dataDir, { recursive: true });
@@ -12,7 +13,10 @@ class CredentialDatabase {
 
         this.failures = this.load();
         this.failedUsernames = new Set(this.failures.map(f => f.username));
+        this.activeUsers = this.loadActive();
+        this.activeSet = new Set(this.activeUsers);
         this.dirty = false;
+        this.activeDirty = false;
 
         // Batch disk writes for high throughput.
         this.flushTimer = setInterval(() => this.flush(), 1000);
@@ -32,13 +36,34 @@ class CredentialDatabase {
         return [];
     }
 
-    flush() {
-        if (!this.dirty) return;
+    loadActive() {
         try {
-            fs.writeFileSync(this.dbFile, JSON.stringify(this.failures));
-            this.dirty = false;
+            if (fs.existsSync(this.activeFile)) {
+                const data = JSON.parse(fs.readFileSync(this.activeFile, 'utf8'));
+                return Array.isArray(data) ? data : [];
+            }
         } catch (e) {
-            console.error('Error saving failed credentials:', e.message);
+            console.error('Error loading active usernames:', e.message);
+        }
+        return [];
+    }
+
+    flush() {
+        if (this.dirty) {
+            try {
+                fs.writeFileSync(this.dbFile, JSON.stringify(this.failures));
+                this.dirty = false;
+            } catch (e) {
+                console.error('Error saving failed credentials:', e.message);
+            }
+        }
+        if (this.activeDirty) {
+            try {
+                fs.writeFileSync(this.activeFile, JSON.stringify(this.activeUsers));
+                this.activeDirty = false;
+            } catch (e) {
+                console.error('Error saving active usernames:', e.message);
+            }
         }
     }
 
@@ -57,6 +82,23 @@ class CredentialDatabase {
         });
         this.failedUsernames.add(username);
         this.dirty = true;
+
+        // A username that was active is now failed, so remove it from the active list.
+        if (this.activeSet.delete(username)) {
+            this.activeUsers = this.activeUsers.filter(u => u !== username);
+            this.activeDirty = true;
+        }
+    }
+
+    addActive(username) {
+        if (this.activeSet.has(username) || this.failedUsernames.has(username)) return;
+        this.activeSet.add(username);
+        this.activeUsers.push(username);
+        this.activeDirty = true;
+    }
+
+    getActiveUsernames() {
+        return [...this.activeUsers];
     }
 
     getStats() {
@@ -67,7 +109,8 @@ class CredentialDatabase {
 
         return {
             total_failed: this.failures.length,
-            failed_today: failedToday
+            failed_today: failedToday,
+            active_usernames: this.activeUsers.length
         };
     }
 
@@ -80,6 +123,12 @@ class CredentialDatabase {
                 attempted_at: f.attempted_at,
                 error: f.error_message
             }));
+    }
+
+    clearFailed() {
+        this.failures = [];
+        this.failedUsernames.clear();
+        this.dirty = true;
     }
 
     close() {
