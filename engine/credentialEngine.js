@@ -55,6 +55,10 @@ class CredentialEngine extends EventEmitter {
 
         // Back-off state when the server errors or rate-limits.
         this.backoffUntil = 0;
+        this.lastDiskFlush = 0;
+
+        // User cap from the server side: 1,000,000 attempts in total.
+        this.maxAttempts = envInt('MAX_ATTEMPTS', 1000000);
 
         // Ensure directories exist before loading persisted files.
         [DATA_DIR, LOGS_DIR].forEach(dir => {
@@ -384,7 +388,7 @@ class CredentialEngine extends EventEmitter {
             this.stats.server_errors++;
             result.error = error.message;
             if (error.response && (error.response.status === 429 || error.response.status >= 500)) {
-                this.backoffUntil = Math.max(this.backoffUntil, Date.now() + 2000);
+                this.backoffUntil = Math.max(this.backoffUntil, Date.now() + 1000);
             }
             this.logAttempt(credential, false, null, error.message);
         }
@@ -402,7 +406,7 @@ class CredentialEngine extends EventEmitter {
     }
 
     // Sequential runner: exactly one request in flight at a time.
-    // It never stops on its own until stop() is called.
+    // It never stops on its own until stop() is called. No attempt limit.
     async runLoop() {
         const interval = 60000 / Math.max(1, this.targetPerMinute);
         while (this._isRunning) {
@@ -421,12 +425,21 @@ class CredentialEngine extends EventEmitter {
             } finally {
                 this.inFlight--;
             }
-            // Persistence: keep the cursor and the files in step with the run.
-            this.db.flush();
-            this.saveState();
+            // Persistence: keep stats and files in step with the run.
+            // Flush to disk at intervals, not on every attempt, so disk I/O
+            // cannot slow the loop down as the JSON grows past 2,000 entries.
+            const now = Date.now();
+            if (now - this.lastDiskFlush >= 1000) {
+                this.lastDiskFlush = now;
+                this.db.flush();
+                this.saveState();
+            }
             const wait = interval - (Date.now() - startedAt);
             if (wait > 0) await new Promise(r => setTimeout(r, wait));
         }
+        // Always persist the last state when the loop ends.
+        this.db.flush();
+        this.saveState();
     }
 
     start() {
