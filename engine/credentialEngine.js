@@ -178,85 +178,49 @@ class CredentialEngine extends EventEmitter {
         }
     }
 
-    // Next password from the pre-generated password pool (cycles forever).
-    nextPassword() {
-        if (!this.passwordPool || this.passwordPool.length === 0) return null;
-        if (this.passwordIndex >= this.passwordPool.length) this.passwordIndex = 0;
-        return this.passwordPool[this.passwordIndex++];
-    }
-
-    // Phase 1: get the next untested username from the pre-generated user pool.
-    nextUsername() {
-        while (this.poolIndex < this.usernamePool.length) {
-            const username = this.usernamePool[this.poolIndex++];
-            if (!this.db.isFailed(username)) return username;
-        }
-        return null;
-    }
-
-    // Phase 2: for each active username, try every password from the password pool.
-    // Continues from the saved cursor, so restarts resume where they stopped.
-    nextPasswordCredential() {
-        const active = this.db.getActiveUsernames();
-        if (active.length === 0) return null;
-        if (!this.passwordPool || this.passwordPool.length === 0) return null;
-
-        for (let i = 0; i < active.length; i++) {
-            const username = active[i];
-            const key = username;
-            if (!Object.prototype.hasOwnProperty.call(this.successfulCursors, key)) {
-                this.successfulCursors[key] = 0;
-            }
-            let cursor = this.successfulCursors[key];
-            if (cursor >= this.passwordPool.length) {
-                // Tried all passwords for this username; move to the next active one.
-                continue;
-            }
-            const password = this.passwordPool[cursor];
-            this.successfulCursors[key] = cursor + 1;
-            this.passwordIndex = cursor + 1;
-            return { username, password, phase: 'password' };
-        }
-
-        // Every active username tried every password: start a fresh cycle.
-        for (const key of Object.keys(this.successfulCursors)) this.successfulCursors[key] = 0;
-        const username = active[0];
-        const password = this.passwordPool[0];
-        this.successfulCursors[username] = 1;
-        this.passwordIndex = 1;
-        return { username, password, phase: 'password' };
-    }
-
-    // Never returns null: the engine runs forever until it is stopped.
-    nextCredential() {
-        if (this.mode === 'username') {
-            const username = this.nextUsername();
-            if (username) {
-                const password = this.nextPassword() || this.generatePassword();
-                return { username, password, phase: 'username' };
-            }
-            // User pool exhausted: switch to password mode on active usernames.
-            this.mode = 'password';
-            this.poolIndex = 0;
-            this.saveState();
-            this.emitStats();
-        }
-
-        const cred = this.nextPasswordCredential();
-        if (cred) return cred;
-
-        // Every username tried and every password tried: start a fresh cycle.
-        this.db.clearFailed();
-        this.poolIndex = 0;
-        this.mode = 'username';
-        this.saveState();
-        const username = this.nextUsername() || this.usernamePool[0];
-        const password = this.nextPassword() || this.generatePassword();
-        return { username, password, phase: 'username' };
+    // Random credential: D102 + 4 random digits (1000-9999), like D1023983.
+    // The password is 6 random digits, like 345752. No fixed starting point.
+    generateUsername() {
+        const n = 1000 + Math.floor(Math.random() * 9000);
+        return 'D102' + n;
     }
 
     generatePassword() {
-        return String(Math.floor(100000 + Math.random() * 900000));
+        const n = Math.floor(Math.random() * 1000000);
+        return String(n).padStart(6, '0');
+    }
+
+    generateCredential() {
+        return { username: this.generateUsername(), password: this.generatePassword() };
+    }
+
+    // Never returns null: the engine runs forever until it is stopped.
+    // Usernames are random (D1021000-D1029999) and passwords are random 6-digit numbers.
+    nextCredential() {
+        const active = this.db.getActiveUsernames();
+
+        // Mostly pick a random untested username so we move through the whole space.
+        // Once many are known, also focus on active usernames with random passwords.
+        let username = null;
+        if (active.length > 0 && Math.random() < 0.5) {
+            username = active[Math.floor(Math.random() * active.length)];
+        } else {
+            for (let i = 0; i < 50; i++) {
+                const candidate = this.generateUsername();
+                if (!this.db.isFailed(candidate)) { username = candidate; break; }
+            }
+            if (!username) {
+                username = active.length > 0
+                    ? active[Math.floor(Math.random() * active.length)]
+                    : this.generateUsername();
+            }
+        }
+
+        return {
+            username,
+            password: this.generatePassword(),
+            phase: active.length > 0 ? 'password' : 'username'
+        };
     }
 
     loadUsers() {
