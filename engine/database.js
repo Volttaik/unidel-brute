@@ -12,6 +12,11 @@ class CredentialDatabase {
 
         this.failures = this.load();
         this.failedUsernames = new Set(this.failures.map(f => f.username));
+        this.dirty = false;
+
+        // Batch disk writes for high throughput.
+        this.flushTimer = setInterval(() => this.flush(), 1000);
+        if (this.flushTimer.unref) this.flushTimer.unref();
     }
 
     load() {
@@ -27,9 +32,11 @@ class CredentialDatabase {
         return [];
     }
 
-    save() {
+    flush() {
+        if (!this.dirty) return;
         try {
-            fs.writeFileSync(this.dbFile, JSON.stringify(this.failures, null, 2));
+            fs.writeFileSync(this.dbFile, JSON.stringify(this.failures));
+            this.dirty = false;
         } catch (e) {
             console.error('Error saving failed credentials:', e.message);
         }
@@ -49,7 +56,7 @@ class CredentialDatabase {
             error_message: error
         });
         this.failedUsernames.add(username);
-        this.save();
+        this.dirty = true;
     }
 
     getStats() {
@@ -76,7 +83,8 @@ class CredentialDatabase {
     }
 
     close() {
-        this.save();
+        clearInterval(this.flushTimer);
+        this.flush();
     }
 }
 

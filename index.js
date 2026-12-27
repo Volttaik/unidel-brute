@@ -2,7 +2,6 @@ const express = require('express');
 const cors = require('cors');
 const path = require('path');
 const CredentialEngine = require('./engine/credentialEngine');
-const Database = require('./engine/database');
 
 const app = express();
 const PORT = process.env.PORT || 8080;
@@ -12,9 +11,9 @@ app.use(cors());
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
-// Initialize engine and database
+// Initialize engine (it owns the database and persisted state)
 const engine = new CredentialEngine();
-const db = new Database();
+const db = engine.db;
 
 // API Routes
 app.get('/api/health', (req, res) => {
@@ -30,7 +29,10 @@ app.get('/api/stats', (req, res) => {
     const dbStats = db.getStats();
     res.json({
         ...stats,
-        ...dbStats
+        ...dbStats,
+        target_per_minute: engine.targetPerMinute,
+        max_concurrency: engine.maxConcurrency,
+        in_flight: engine.inFlight
     });
 });
 
@@ -96,5 +98,20 @@ app.listen(PORT, '0.0.0.0', () => {
     console.log(`🚀 Unidel Brute Force Engine running on port ${PORT}`);
     console.log(`📊 Dashboard available at http://localhost:${PORT}`);
 });
+
+// Persist state and flush data on shutdown
+const shutdown = (signal) => {
+    console.log(`\n${signal} received. Saving state before exit...`);
+    try {
+        engine.cleanup();
+        db.close();
+    } catch (e) {
+        console.error('Shutdown error:', e.message);
+    }
+    process.exit(0);
+};
+
+process.on('SIGINT', () => shutdown('SIGINT'));
+process.on('SIGTERM', () => shutdown('SIGTERM'));
 
 module.exports = app;

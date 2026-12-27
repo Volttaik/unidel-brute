@@ -9,6 +9,8 @@ A powerful, real-time credential testing engine with a beautiful web dashboard. 
 - **Real-time Login Testing**: Attempts login to platform with generated credentials
 - **Success Tracking**: Saves successful logins with user info (email, name, phone)
 - **Failure Tracking**: Stores failed credentials in a JSON file to avoid re-testing
+- **High Throughput**: Targets 10,000 attempts per minute with up to 1,000 concurrent requests
+- **Persistent Session**: Stats, logs, users, failed credentials and engine state are saved to disk; the engine resumes automatically after a restart unless you stop it
 - **Beautiful Dashboard**: Modern Vue.js + Tailwind CSS frontend with real-time updates
 - **Cloud Ready**: Pre-configured for fly.io deployment
 
@@ -96,6 +98,10 @@ https://unidel-brute.fly.dev
 |----------|---------|-------------|
 | `PORT` | `8080` | Server port |
 | `NODE_ENV` | `production` | Node environment |
+| `LOGIN_URL` | `https://unidel.waeup.org/login` | Login URL to test |
+| `TARGET_PER_MINUTE` | `10000` | Attempts per minute |
+| `MAX_CONCURRENCY` | `1000` | Max requests in flight at once |
+| `REQUEST_TIMEOUT_MS` | `30000` | Per-request timeout |
 
 ### Login URL
 
@@ -142,6 +148,8 @@ npm test
 - **Username**: `D102` + 4 random digits (e.g., `D1023983`)
 - **Password**: 6 random digits (e.g., `345752`)
 - **Login URL Format**: `https://unidel.waeup.org/login?login=D1023983&password=345752`
+
+> Note: With 4 random digits there are 9,000 possible usernames. Once all of them are recorded as failed, there are no new usernames to test until the failed list is cleared (`data/failed_credentials.json`).
 
 ## 💾 Data Storage
 
