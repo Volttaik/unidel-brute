@@ -106,8 +106,8 @@ https://unidel-brute.fly.dev
 | `LOGIN_URL` | `https://unidel.waeup.org/login` | Login URL to test (form POST, session cookies kept per worker) |
 | `LOGIN_FIELD` | `form.login` | Username form field name |
 | `PASSWORD_FIELD` | `form.password` | Password form field name |
-| `TARGET_PER_MINUTE` | `10000` | Attempts per minute |
-| `MAX_CONCURRENCY` | `1000` | Max requests in flight at once |
+| `TARGET_PER_MINUTE` | `10000` | Attempts per minute (sequential, 1 request at a time) |
+| `MAX_CONCURRENCY` | `1` | Kept at 1: the engine runs sequentially |
 | `REQUEST_TIMEOUT_MS` | `30000` | Per-request timeout |
 
 ### Login URL
@@ -158,7 +158,16 @@ npm test
 - **Password**: 6 random digits (e.g., `345752`)
 - **Login URL Format**: `https://unidel.waeup.org/login` (form POST with fields `form.login` and `form.password`)
 
-> Note: The engine tests 10,000 usernames: `D1021000`–`D1029999` first, then `D1020000`–`D1020999`. Once all of them are recorded as failed, it switches to password mode against active usernames.
+> Note: The engine runs sequentially and never stops on its own. It tests 10,000 usernames: `D1021000`–`D1029999` first, then `D1020000`–`D1020999`. Once all of them are tried, it switches to password mode and tries every password from the password pool against each active username. When both pools are used up, it starts a fresh cycle.
+
+### Pools
+
+Generate the pools with `npm run pools` (or `python3 scripts/generate_pools.py`):
+
+- `data/user_pool.txt`: 10,000 usernames, one per line.
+- `data/password_pool.txt`: 1,000,000 six-digit passwords (`000000`–`999999`), about 7 MB.
+
+Cursors (`poolIndex`, `passwordIndex`, per-username password cursors) are saved in `data/engine_state.json`, so a restart continues where the previous session stopped.
 
 ## 💾 Data Storage
 
