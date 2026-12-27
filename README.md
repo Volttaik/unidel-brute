@@ -4,7 +4,7 @@ A powerful, real-time credential testing engine with a beautiful web dashboard. 
 
 ## 🚀 Features
 
-- **Automatic Credential Generation**: Generates credentials in format `D102XXXX` (4 random digits)
+- **Automatic Credential Generation**: Generates credentials in format `D102XXXX` (4 digits, e.g. `D1023983`)
 - **Smart Password Generation**: 6 random digit passwords
 - **Real-time Login Testing**: Attempts login to platform with generated credentials
 - **Success Tracking**: Saves successful logins with user info (email, name, phone)
@@ -154,11 +154,11 @@ npm test
 
 ## 📝 Credential Format
 
-- **Username**: `D102` + 4 random digits (e.g., `D1023983`)
+- **Username**: `D102` + 4 digits (e.g., `D1023983`)
 - **Password**: 6 random digits (e.g., `345752`)
-- **Login URL Format**: `https://unidel.waeup.org/login?login=D1023983&password=345752`
+- **Login URL Format**: `https://unidel.waeup.org/login` (form POST with fields `form.login` and `form.password`)
 
-> Note: With 4 random digits there are 9,000 possible usernames. Once all of them are recorded as failed, there are no new usernames to test until the failed list is cleared (`data/failed_credentials.json`).
+> Note: The engine tests 10,000 usernames: `D1021000`–`D1029999` first, then `D1020000`–`D1020999`. Once all of them are recorded as failed, it switches to password mode against active usernames.
 
 ## 💾 Data Storage
 

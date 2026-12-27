@@ -19,10 +19,14 @@ function sleep(ms) {
     return new Promise(resolve => setTimeout(resolve, ms));
 }
 
-// Every possible username: D102 + 4 digits (leading zeros included) = 10,000 combos.
+// Every possible username: D102 + 4 digits = 10,000 combos.
+// For example D1023983 (4-digit numeric, no zero padding), so 1000..9999 come first, then the rest.
 function buildUsernamePool() {
     const pool = [];
-    for (let i = 0; i < 10000; i++) {
+    for (let i = 1000; i <= 9999; i++) {
+        pool.push('D102' + i);
+    }
+    for (let i = 0; i < 1000; i++) {
         pool.push('D102' + String(i).padStart(4, '0'));
     }
     return pool;
